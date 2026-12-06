@@ -32,7 +32,7 @@
         .version { text-align: center; font-size: 13px; color: #526579; margin-top: 18px; }
         @media (max-width: 480px) { main { padding: 12px; } .panneau { padding: 12px; } .grille { gap: 10px; } .tuile { min-height: 160px; padding: 12px 5px; } .tuile svg { width: 42px; height: 42px; } .tuile span { font-size: 14px; } }
     </style>
-<link rel="stylesheet" href="editeur.css?v=022">
+<link rel="stylesheet" href="editeur.css?v=030">
 </head>
 <body>
     <main id="accueil">
@@ -68,7 +68,7 @@
                 <span><span id="compteur">Documents sur la tablette</span></span>
             </footer>
         </section>
-        <p class="version">Version 0.2.2</p>
+        <p class="version">Version 0.3</p>
     </main>
     <main id="recadrage" hidden>
         <h1>Recadrer la feuille</h1>
@@ -78,15 +78,34 @@
         <p id="erreur-cadre" role="status"></p>
     </main>
     <main id="editeur" hidden>
-        <div class="barre"><button id="retour">Accueil</button><button id="enregistrer" class="principal">Enregistrer</button><span id="etat" role="status"></span></div>
-        <div class="barre"><input id="titre" aria-label="Titre du document" placeholder="Titre du document"><select id="matiere" aria-label="Matière"></select></div>
-        <div class="barre outils">
-            <button data-outil="texte">⌨ Texte</button><button data-outil="stylet">✎ Stylet</button><button data-outil="gomme">Gomme</button><button data-outil="main">Déplacer / lire</button><button id="annuler">↶ Annuler</button><button id="moins">− Zoom</button><button id="plus">+ Zoom</button>
-            <label><input type="checkbox" id="stylet-seul"> Stylet seul</label>
+        <!-- Barre compacte : les outils ne prennent plus de place sur la feuille. -->
+        <div class="barre barre-compacte">
+            <button id="ouvrir-menu" aria-controls="menu-editeur" aria-expanded="false">☰ Menu</button>
+            <span id="titre-court">Sans titre</span>
+            <span id="outil-court" role="status">Texte</span>
+            <span id="etat" role="status"></span>
         </div>
-        <p id="aide-outil" role="status"></p>
         <div id="zone-page"><div id="papier"><canvas id="fond"></canvas><canvas id="dessin"></canvas><div id="textes"></div></div></div>
     </main>
+    <!-- Le panneau se superpose à la feuille sans modifier ses dimensions. -->
+    <dialog id="menu-editeur" aria-labelledby="titre-menu">
+        <div class="entete-menu"><h2 id="titre-menu">Menu de travail</h2><button id="fermer-menu" aria-label="Fermer le menu">✕</button></div>
+        <h3>Écrire et lire</h3>
+        <div class="barre outils">
+            <button data-outil="texte">⌨ Texte</button>
+            <button data-outil="stylet">✎ Stylet</button>
+            <button data-outil="gomme">Gomme</button>
+            <button data-outil="main">Déplacer / lire</button>
+            <button id="annuler">↶ Annuler</button>
+            <button id="moins">− Zoom</button>
+            <button id="plus">+ Zoom</button>
+        </div>
+        <p><label><input type="checkbox" id="stylet-seul"> Stylet seul</label></p>
+        <p id="aide-outil" role="status"></p>
+        <h3>Mon document</h3>
+        <div class="champs-menu"><label for="titre">Titre</label><input id="titre" placeholder="Titre du document"><label for="matiere">Matière</label><select id="matiere"></select></div>
+        <div class="barre"><button id="enregistrer" class="principal">Enregistrer</button><button id="retour">Accueil</button><button id="ouvrir-docs-menu">Mes documents</button></div>
+    </dialog>
     <main id="bibliotheque" hidden><h1>Mes documents</h1><button id="retour-docs">Accueil</button><div id="liste"></div></main>
     <!-- Fenêtre de saisie indépendante de la feuille et du zoom. -->
     <dialog id="saisie-texte" aria-labelledby="titre-saisie">
@@ -105,6 +124,6 @@
         <p id="erreur-protection" role="status"></p>
         <div class="barre"><button id="annuler-protection">Annuler</button><button id="valider-protection" class="principal">Continuer</button></div>
     </dialog>
-    <script src="application.js?v=022"></script>
+    <script src="application.js?v=030"></script>
 </body>
 </html>

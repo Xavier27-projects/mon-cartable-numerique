@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const vues = ['accueil', 'recadrage', 'editeur', 'bibliotheque'];
 const matieres = ['Autres matières', 'Français', 'Mathématiques', 'Histoire-Géographie', 'Anglais', 'Technologie', 'Physique-Chimie', 'SVT', 'EPS', 'Arts plastiques', 'Éducation musicale', 'Espagnol', 'Allemand'];
 for (const m of matieres) $('matiere').add(new Option(m, m));
-function vue(nom) { for (const v of vues) $(v).hidden = v !== nom; window.scrollTo(0, 0); }
+function vue(nom) { if ($('menu-editeur').open) $('menu-editeur').close(); for (const v of vues) $(v).hidden = v !== nom; window.scrollTo(0, 0); }
 function message(t) { $('message').textContent = t; $('message').hidden = false; }
 function connexion() { $('connexion').textContent = navigator.onLine ? '● Réseau détecté' : '○ Hors connexion'; }
 window.addEventListener('online', connexion);
@@ -123,17 +123,17 @@ const fond=$('fond'), dessin=$('dessin'), dc=dessin.getContext('2d');
 function nouveau(image=null,w=1000,h=1414,source=null) { return ouvrir({id:crypto.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36),titre:'',matiere:'Autres matières',image,source,w,h,traits:[],textes:[],date:Date.now()}); }
 async function ouvrir(d) {
     doc=d; generation++; historique=[]; zoom=1; modifie=false; actif=null; trait=null;
-    $('titre').value=d.titre; $('matiere').value=d.matiere; $('etat').textContent='';
+    $('titre').value=d.titre; actualiserTitre(); $('matiere').value=d.matiere; $('etat').textContent='';
     fond.width=dessin.width=d.w; fond.height=dessin.height=d.h;
     const f=fond.getContext('2d'); f.fillStyle='white';f.fillRect(0,0,d.w,d.h);
     if(d.image) f.drawImage(await chargerImage(d.image),0,0,d.w,d.h);
     vue('editeur'); taille(); tracer(); afficherTextes(); choisir('texte');
 }
-function taille(){ if(!doc)return; largeurEditeur = $('zone-page').clientWidth; const w=Math.min(doc.w,Math.max(240,$('zone-page').clientWidth-24))*zoom; $('papier').style.width=w+'px';$('papier').style.height=w*doc.h/doc.w+'px'; afficherTextes(); }
+function taille(){ if(!doc)return; largeurEditeur = $('zone-page').clientWidth; const w=Math.min(doc.w,Math.max(240,$('zone-page').clientWidth-8))*zoom; $('papier').style.width=w+'px';$('papier').style.height=w*doc.h/doc.w+'px'; afficherTextes(); }
 // Le clavier Android modifie la hauteur disponible : ne pas recréer les champs.
 let largeurEditeur = 0;
 window.addEventListener('resize', () => {
-    if ($('editeur').hidden || $('saisie-texte').open) return;
+    if ($('editeur').hidden || $('saisie-texte').open || $('menu-editeur').open) return;
     const largeur = $('zone-page').clientWidth;
     if (largeur === largeurEditeur || document.activeElement?.tagName === 'TEXTAREA') return;
     largeurEditeur = largeur;
@@ -143,8 +143,8 @@ $('plus').onclick=()=>{zoom=Math.min(4,zoom*1.25);taille();}; $('moins').onclick
 function memoriser(){ historique.push(JSON.stringify({traits:doc.traits,textes:doc.textes}));if(historique.length>30)historique.shift(); }
 function changer(){modifie=true; generation++; $('etat').textContent='Modifications non enregistrées';clearTimeout(sauvegarde);sauvegarde=setTimeout(()=>enregistrer(false),800);}
 $('annuler').onclick=()=>{if(!historique.length)return;Object.assign(doc,JSON.parse(historique.pop()));tracer();afficherTextes();changer();};
-function choisir(n){outil=n;document.querySelectorAll('[data-outil]').forEach(b=>{b.classList.toggle('actif',b.dataset.outil===n);b.setAttribute('aria-pressed',String(b.dataset.outil===n));});dessin.style.touchAction=(n==='main'||n==='texte')?'auto':'none';$('aide-outil').textContent={texte:'Touche la feuille pour écrire. Touche un texte pour le modifier, ou ↔ pour le déplacer.',stylet:'Écris ou dessine directement sur la feuille.',gomme:'Passe la gomme sur les traits. Le document original reste intact.',main:'Fais défiler la page pour lire ton document.'}[n];afficherTextes();}
-document.querySelectorAll('[data-outil]').forEach(b=>b.onclick=()=>choisir(b.dataset.outil));
+function choisir(n){outil=n;$('outil-court').textContent={texte:'Texte',stylet:'Stylet',gomme:'Gomme',main:'Lecture'}[n];document.querySelectorAll('[data-outil]').forEach(b=>{b.classList.toggle('actif',b.dataset.outil===n);b.setAttribute('aria-pressed',String(b.dataset.outil===n));});dessin.style.touchAction=(n==='main'||n==='texte')?'auto':'none';$('aide-outil').textContent={texte:'Touche la feuille pour écrire. Touche un texte pour le modifier, ou ↔ pour le déplacer.',stylet:'Écris ou dessine directement sur la feuille.',gomme:'Passe la gomme sur les traits. Le document original reste intact.',main:'Fais défiler la page pour lire ton document.'}[n];afficherTextes();}
+document.querySelectorAll('[data-outil]').forEach(b=>b.onclick=()=>{choisir(b.dataset.outil);fermerMenu();});
 function tracer(){dc.clearRect(0,0,dessin.width,dessin.height);for(const t of doc.traits){dc.globalCompositeOperation=t.gomme?'destination-out':'source-over';dc.strokeStyle='#174e9e';dc.fillStyle='#174e9e';dc.lineWidth=t.largeur;dc.lineCap='round';dc.lineJoin='round';dc.beginPath();dc.moveTo(t.points[0].x,t.points[0].y);for(const p of t.points.slice(1))dc.lineTo(p.x,p.y);if(t.points.length===1){dc.lineTo(t.points[0].x+.1,t.points[0].y+.1);}dc.stroke();}dc.globalCompositeOperation='source-over';}
 /* Saisie stable : le champ existe une seule fois dans le DOM.
    Aucun redimensionnement de la feuille ne peut le supprimer. */
@@ -229,9 +229,10 @@ dessin.onclick = e => {
 dessin.onpointerdown=e=>{if(outil==='main'||trait)return;const p=position(e,dessin);if(outil==='texte')return;if($('stylet-seul').checked&&e.pointerType!=='pen')return;memoriser();trait={id:e.pointerId,gomme:outil==='gomme',largeur:doc.w*(outil==='gomme'?.035:.0035),points:[p]};doc.traits.push(trait);dessin.setPointerCapture(e.pointerId);tracer();};
 dessin.onpointermove=e=>{if(!trait||trait.id!==e.pointerId)return;for(const ev of e.getCoalescedEvents?.()||[e])trait.points.push(position(ev,dessin));tracer();};
 dessin.onpointerup=dessin.onpointercancel=e=>{if(trait&&trait.id===e.pointerId){trait=null;changer();}};
-$('titre').oninput=$('matiere').onchange=changer;
+$('titre').oninput=()=>{actualiserTitre();changer();};
+$('matiere').onchange=changer;
 async function enregistrer(explicite){if(!doc)return true;clearTimeout(sauvegarde);const courant=doc,gen=generation;courant.titre=$('titre').value.trim();courant.matiere=$('matiere').value;courant.date=Date.now();try{await stocker(courant);if(doc===courant&&generation===gen){modifie=false;$('etat').textContent='✓ Enregistré sur la tablette';}compteur();return true;}catch{$('etat').textContent='Échec de l’enregistrement : ne ferme pas la page.';return false;}}
-$('enregistrer').onclick=()=>enregistrer(true);
+$('enregistrer').onclick=async()=>{if(await enregistrer(true))fermerMenu();};
 $('retour').onclick=async()=>{if(await enregistrer(true))vue('accueil');};
 $('bouton-ecrire').onclick=()=>nouveau();
 /* Bibliothèque et suppression protégée par un code local.
@@ -348,3 +349,32 @@ $('retour-docs').onclick=()=>vue('accueil');
 $('bouton-sync').onclick=()=>message('Google Drive n’est pas encore configuré. Les documents restent sur la tablette.');
 window.addEventListener('beforeunload',e=>{if(modifie){e.preventDefault();e.returnValue='';}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./service-worker.js').catch(()=>message('Le mode hors connexion n’a pas pu être préparé.'));
+
+/* Menu latéral : aucun changement de taille de la feuille à l'ouverture. */
+function actualiserTitre() {
+    $('titre-court').textContent = $('titre').value.trim() || 'Sans titre';
+}
+function fermerMenu() {
+    if ($('menu-editeur').open) $('menu-editeur').close();
+}
+$('ouvrir-menu').onclick = () => {
+    $('menu-editeur').showModal();
+    $('ouvrir-menu').setAttribute('aria-expanded', 'true');
+};
+$('fermer-menu').onclick = fermerMenu;
+$('menu-editeur').addEventListener('close', () => {
+    $('ouvrir-menu').setAttribute('aria-expanded', 'false');
+    if (!$('editeur').hidden && $('zone-page').clientWidth !== largeurEditeur) taille();
+});
+$('menu-editeur').addEventListener('click', e => {
+    if (e.target !== $('menu-editeur')) return;
+    const r = e.target.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fermerMenu();
+});
+for (const id of ['annuler', 'moins', 'plus']) {
+    const action = $(id).onclick;
+    $(id).onclick = () => { action(); fermerMenu(); };
+}
+$('ouvrir-docs-menu').onclick = async () => {
+    if (await enregistrer(true)) { fermerMenu(); await afficherBibliotheque(); }
+};

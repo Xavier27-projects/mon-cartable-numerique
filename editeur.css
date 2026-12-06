@@ -33,3 +33,44 @@ dialog textarea { min-height: 95px; resize: vertical; }
 .texte-modifiable { display: block; width: 100%; font: inherit; line-height: inherit; color: inherit; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; background: #ffffffc9; border: 1px dashed #5683be; padding: 3px; cursor: text; }
 #liste button.danger { color: #9e2424; border-color: #c97b7b; }
 #erreur-protection { color: #9e2424; }
+
+/* Version 0.3 : la feuille utilise tout l'espace disponible. */
+#editeur {
+    max-width: none;
+    padding: 0;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+#editeur .barre-compacte {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 4px 8px;
+    background: #e8eef5;
+    gap: 8px;
+}
+#titre-court { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#outil-court { background: #dce8f8; padding: 5px 8px; border-radius: 6px; font-size: 13px; }
+#etat { font-size: 12px; max-width: 35%; }
+#zone-page { flex: 1 1 auto; min-height: 0; height: auto; padding: 4px; }
+#menu-editeur {
+    position: fixed;
+    inset: 0 auto 0 0;
+    margin: 0;
+    width: min(390px, 92vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0 16px 16px 0;
+    padding: 16px;
+    overflow-y: auto;
+}
+.entete-menu { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.entete-menu h2 { margin: 0; }
+#fermer-menu { min-width: 48px; min-height: 48px; background: white; border: 1px solid #aebed0; border-radius: 8px; }
+#menu-editeur h3 { margin: 18px 0 8px; font-size: 17px; }
+#menu-editeur .outils { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#menu-editeur input[type=checkbox] { display: inline-block; width: auto; }
+.champs-menu select { display: block; width: 100%; padding: 10px; border: 1px solid #829bb7; border-radius: 8px; }
+@media (max-width: 480px) { #etat { font-size: 10px; } #outil-court { font-size: 11px; } }
