@@ -32,9 +32,10 @@
         .version { text-align: center; font-size: 13px; color: #526579; margin-top: 18px; }
         @media (max-width: 480px) { main { padding: 12px; } .panneau { padding: 12px; } .grille { gap: 10px; } .tuile { min-height: 160px; padding: 12px 5px; } .tuile svg { width: 42px; height: 42px; } .tuile span { font-size: 14px; } }
     </style>
+<link rel="stylesheet" href="editeur.css">
 </head>
 <body>
-    <main>
+    <main id="accueil">
         <header>
             <h1>Mon cartable numérique</h1>
             <p>Que veux-tu faire ?</p>
@@ -61,68 +62,32 @@
             </div>
             <input id="choix-photo" type="file" accept="image/*" capture="environment" hidden>
             <div id="message" class="message" role="status" hidden></div>
-            <img id="apercu" alt="Aperçu de la photographie sélectionnée" hidden style="max-width:100%; max-height:420px; margin:16px auto; border-radius:12px;">
+            <p><label><input type="checkbox" id="veille" checked> Maintenir l’écran allumé</label></p><p id="etat-veille" role="status"></p>
             <footer>
                 <span id="connexion" role="status">État de la connexion</span>
-                <span>Version de test — aucun document enregistré</span>
+                <span><span id="compteur">Documents sur la tablette</span></span>
             </footer>
         </section>
-        <p class="version">Prototype 0.1 · Étape 1</p>
+        <p class="version">Version 0.2</p>
     </main>
-    <script>
-        // Étape 1 : tester l'interface et l'accès à l'appareil photo.
-        const message = document.getElementById('message');
-        const choixPhoto = document.getElementById('choix-photo');
-        const apercu = document.getElementById('apercu');
-        let adressePhoto = null;
-
-        function afficherMessage(texte) {
-            message.textContent = texte;
-            message.hidden = false;
-        }
-
-        function actualiserConnexion() {
-            document.getElementById('connexion').textContent = navigator.onLine
-                ? '● Connexion réseau détectée'
-                : '○ Hors connexion';
-        }
-
-        window.addEventListener('online', actualiserConnexion);
-        window.addEventListener('offline', actualiserConnexion);
-        actualiserConnexion();
-
-        document.getElementById('bouton-photo').addEventListener('click', () => {
-            choixPhoto.click();
-        });
-
-        choixPhoto.addEventListener('change', () => {
-            const fichier = choixPhoto.files[0];
-            if (!fichier) return;
-            if (adressePhoto) URL.revokeObjectURL(adressePhoto);
-            adressePhoto = URL.createObjectURL(fichier);
-            apercu.src = adressePhoto;
-            apercu.hidden = false;
-            apercu.style.display = 'block';
-            afficherMessage('Photo chargée. Ceci est un aperçu de test : la photo n’est pas encore enregistrée.');
-            choixPhoto.value = '';
-        });
-
-        document.getElementById('bouton-ecrire').addEventListener('click', () => {
-            afficherMessage('L’éditeur clavier et stylet sera ajouté à l’étape 2.');
-        });
-        document.getElementById('bouton-documents').addEventListener('click', () => {
-            afficherMessage('Le classement et l’enregistrement des documents seront ajoutés à l’étape 3.');
-        });
-        document.getElementById('bouton-sync').addEventListener('click', () => {
-            afficherMessage('La sauvegarde Google Drive n’est pas encore configurée. Aucun fichier n’est envoyé.');
-        });
-
-        // Installation du service worker pour mettre l'accueil en cache.
-        if ('serviceWorker' in navigator && location.protocol === 'https:') {
-            navigator.serviceWorker.register('./service-worker.js').catch(() => {
-                afficherMessage('Le mode hors connexion n’a pas pu être préparé.');
-            });
-        }
-    </script>
+    <main id="recadrage" hidden>
+        <h1>Recadrer la feuille</h1>
+        <p>Place les quatre points bleus sur les coins de la feuille.</p>
+        <div class="barre"><button id="tourner">↶ Tourner</button><button id="reprendre">Reprendre la photo</button><button id="annuler-photo">Accueil</button><button id="valider-photo" class="principal">Valider</button></div>
+        <canvas id="cadre" aria-label="Photographie à recadrer"></canvas>
+        <p id="erreur-cadre" role="status"></p>
+    </main>
+    <main id="editeur" hidden>
+        <div class="barre"><button id="retour">Accueil</button><button id="enregistrer" class="principal">Enregistrer</button><span id="etat" role="status"></span></div>
+        <div class="barre"><input id="titre" aria-label="Titre du document" placeholder="Titre du document"><select id="matiere" aria-label="Matière"></select></div>
+        <div class="barre outils">
+            <button data-outil="texte">⌨ Texte</button><button data-outil="stylet">✎ Stylet</button><button data-outil="gomme">Gomme</button><button data-outil="main">Déplacer / lire</button><button id="annuler">↶ Annuler</button><button id="moins">− Zoom</button><button id="plus">+ Zoom</button>
+            <label><input type="checkbox" id="stylet-seul"> Stylet seul</label>
+        </div>
+        <p id="aide-outil" role="status"></p>
+        <div id="zone-page"><div id="papier"><canvas id="fond"></canvas><canvas id="dessin"></canvas><div id="textes"></div></div></div>
+    </main>
+    <main id="bibliotheque" hidden><h1>Mes documents</h1><button id="retour-docs">Accueil</button><div id="liste"></div></main>
+    <script src="application.js"></script>
 </body>
 </html>
