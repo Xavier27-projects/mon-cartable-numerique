@@ -17,3 +17,6 @@ button, input, select { font: inherit; }
 .poignee { display: inline-block; background: #245ca3; color: white; border: 0; padding: 5px 12px; touch-action: none; border-radius: 5px; }
 #liste article { background: white; border-radius: 12px; margin: 12px 0; padding: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 #liste article span { flex: 1; min-width: 140px; }
+
+/* Autoriser les gestes de saisie dans les champs de texte. */
+.bloc-texte textarea { touch-action: auto; user-select: text; -webkit-user-select: text; }

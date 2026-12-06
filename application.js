@@ -129,23 +129,50 @@ async function ouvrir(d) {
     if(d.image) f.drawImage(await chargerImage(d.image),0,0,d.w,d.h);
     vue('editeur'); taille(); tracer(); afficherTextes(); choisir('texte');
 }
-function taille(){ if(!doc)return; const w=Math.min(doc.w,Math.max(240,$('zone-page').clientWidth-24))*zoom; $('papier').style.width=w+'px';$('papier').style.height=w*doc.h/doc.w+'px'; afficherTextes(); }
-window.addEventListener('resize',()=>{if(!$('editeur').hidden)taille();});
+function taille(){ if(!doc)return; largeurEditeur = $('zone-page').clientWidth; const w=Math.min(doc.w,Math.max(240,$('zone-page').clientWidth-24))*zoom; $('papier').style.width=w+'px';$('papier').style.height=w*doc.h/doc.w+'px'; afficherTextes(); }
+// Le clavier Android modifie la hauteur disponible : ne pas recréer les champs.
+let largeurEditeur = 0;
+window.addEventListener('resize', () => {
+    if ($('editeur').hidden) return;
+    const largeur = $('zone-page').clientWidth;
+    if (largeur === largeurEditeur || document.activeElement?.tagName === 'TEXTAREA') return;
+    largeurEditeur = largeur;
+    taille();
+});
 $('plus').onclick=()=>{zoom=Math.min(4,zoom*1.25);taille();}; $('moins').onclick=()=>{zoom=Math.max(.5,zoom/1.25);taille();};
 function memoriser(){ historique.push(JSON.stringify({traits:doc.traits,textes:doc.textes}));if(historique.length>30)historique.shift(); }
 function changer(){modifie=true; generation++; $('etat').textContent='Modifications non enregistrées';clearTimeout(sauvegarde);sauvegarde=setTimeout(()=>enregistrer(false),800);}
 $('annuler').onclick=()=>{if(!historique.length)return;Object.assign(doc,JSON.parse(historique.pop()));tracer();afficherTextes();changer();};
-function choisir(n){outil=n;document.querySelectorAll('[data-outil]').forEach(b=>{b.classList.toggle('actif',b.dataset.outil===n);b.setAttribute('aria-pressed',String(b.dataset.outil===n));});dessin.style.touchAction=n==='main'?'auto':'none';$('aide-outil').textContent={texte:'Touche la feuille pour ajouter du texte. Utilise ↔ pour déplacer un bloc.',stylet:'Écris ou dessine directement sur la feuille.',gomme:'Passe la gomme sur les traits. Le document original reste intact.',main:'Fais défiler la page pour lire ton document.'}[n];afficherTextes();}
+function choisir(n){outil=n;document.querySelectorAll('[data-outil]').forEach(b=>{b.classList.toggle('actif',b.dataset.outil===n);b.setAttribute('aria-pressed',String(b.dataset.outil===n));});dessin.style.touchAction=(n==='main'||n==='texte')?'auto':'none';$('aide-outil').textContent={texte:'Touche la feuille pour ajouter du texte. Utilise ↔ pour déplacer un bloc.',stylet:'Écris ou dessine directement sur la feuille.',gomme:'Passe la gomme sur les traits. Le document original reste intact.',main:'Fais défiler la page pour lire ton document.'}[n];afficherTextes();}
 document.querySelectorAll('[data-outil]').forEach(b=>b.onclick=()=>choisir(b.dataset.outil));
 function tracer(){dc.clearRect(0,0,dessin.width,dessin.height);for(const t of doc.traits){dc.globalCompositeOperation=t.gomme?'destination-out':'source-over';dc.strokeStyle='#174e9e';dc.fillStyle='#174e9e';dc.lineWidth=t.largeur;dc.lineCap='round';dc.lineJoin='round';dc.beginPath();dc.moveTo(t.points[0].x,t.points[0].y);for(const p of t.points.slice(1))dc.lineTo(p.x,p.y);if(t.points.length===1){dc.lineTo(t.points[0].x+.1,t.points[0].y+.1);}dc.stroke();}dc.globalCompositeOperation='source-over';}
 function afficherTextes(){if(!doc)return;const zone=$('textes');zone.replaceChildren();const echelle=$('papier').clientWidth/doc.w||1;
     for(const t of doc.textes){const b=document.createElement('div');b.className='bloc-texte';b.style.left=t.x/doc.w*100+'%';b.style.top=t.y/doc.h*100+'%';b.style.width=t.w/doc.w*100+'%';b.style.fontSize=Math.max(10,t.taille*echelle)+'px';b.style.pointerEvents=outil==='texte'?'auto':'none';
         if(outil==='texte'){const h=document.createElement('button');h.className='poignee';h.textContent='↔';h.title='Déplacer le texte';let depart=null;h.onpointerdown=e=>{memoriser();depart={x:e.clientX,y:e.clientY,tx:t.x,ty:t.y};h.setPointerCapture(e.pointerId);};h.onpointermove=e=>{if(!depart)return;t.x=Math.max(0,Math.min(doc.w-t.w,depart.tx+(e.clientX-depart.x)/echelle));t.y=Math.max(0,Math.min(doc.h-30,depart.ty+(e.clientY-depart.y)/echelle));b.style.left=t.x/doc.w*100+'%';b.style.top=t.y/doc.h*100+'%';};h.onpointerup=h.onpointercancel=()=>{if(depart){depart=null;changer();}};b.append(h);
         const sup=document.createElement('button');sup.textContent='×';sup.title='Supprimer le texte';sup.onclick=()=>{memoriser();doc.textes=doc.textes.filter(q=>q!==t);afficherTextes();changer();};b.append(sup);
-        const a=document.createElement('textarea');a.rows=Math.max(1,t.valeur.split('\n').length);a.value=t.valeur;a.placeholder='Écris ici';a.setAttribute('aria-label','Texte ajouté');a.onfocus=()=>memoriser();a.oninput=()=>{t.valeur=a.value;a.rows=Math.max(1,a.value.split('\n').length,Math.ceil(a.value.length/35));changer();};b.append(a);if(actif===t.id){actif=null;requestAnimationFrame(()=>a.focus());}
-        }else{b.textContent=t.valeur;b.style.whiteSpace='pre-wrap';b.style.overflowWrap='anywhere';}zone.append(b);}
+        const a=document.createElement('textarea');a.rows=Math.max(1,t.valeur.split('\n').length);a.value=t.valeur;a.placeholder='Écris ici';a.inputMode='text';a.setAttribute('aria-label','Texte ajouté');a.onfocus=()=>memoriser();a.oninput=()=>{t.valeur=a.value;a.rows=Math.max(1,a.value.split('\n').length,Math.ceil(a.value.length/35));changer();};b.append(a);
+        }else{b.textContent=t.valeur;b.style.whiteSpace='pre-wrap';b.style.overflowWrap='anywhere';}zone.append(b);
+        // Le champ doit être dans le DOM avant de demander le clavier.
+        if (actif === t.id && outil === 'texte') {
+            actif = null;
+            const champ = b.querySelector('textarea');
+            champ.focus({preventScroll:true});
+        }
+    }
 }
-dessin.onpointerdown=e=>{if(outil==='main'||trait)return;const p=position(e,dessin);if(outil==='texte'){memoriser();const w=doc.w*.42;const t={id:Date.now()+Math.random(),x:Math.min(p.x,doc.w-w),y:Math.min(p.y,doc.h-40),w,taille:doc.w*.027,valeur:''};doc.textes.push(t);actif=t.id;afficherTextes();changer();return;}if($('stylet-seul').checked&&e.pointerType!=='pen')return;memoriser();trait={id:e.pointerId,gomme:outil==='gomme',largeur:doc.w*(outil==='gomme'?.035:.0035),points:[p]};doc.traits.push(trait);dessin.setPointerCapture(e.pointerId);tracer();};
+// Le clic (après relâchement du doigt) ouvre le clavier dans le geste utilisateur.
+dessin.onclick = e => {
+    if (outil !== 'texte' || !doc) return;
+    const p = position(e, dessin);
+    memoriser();
+    const w = doc.w * .42;
+    const t = {id:Date.now()+Math.random(), x:Math.min(p.x,doc.w-w), y:Math.min(p.y,doc.h-40), w, taille:doc.w*.027, valeur:''};
+    doc.textes.push(t);
+    actif = t.id;
+    afficherTextes();
+    changer();
+};
+dessin.onpointerdown=e=>{if(outil==='main'||trait)return;const p=position(e,dessin);if(outil==='texte')return;if($('stylet-seul').checked&&e.pointerType!=='pen')return;memoriser();trait={id:e.pointerId,gomme:outil==='gomme',largeur:doc.w*(outil==='gomme'?.035:.0035),points:[p]};doc.traits.push(trait);dessin.setPointerCapture(e.pointerId);tracer();};
 dessin.onpointermove=e=>{if(!trait||trait.id!==e.pointerId)return;for(const ev of e.getCoalescedEvents?.()||[e])trait.points.push(position(ev,dessin));tracer();};
 dessin.onpointerup=dessin.onpointercancel=e=>{if(trait&&trait.id===e.pointerId){trait=null;changer();}};
 $('titre').oninput=$('matiere').onchange=changer;

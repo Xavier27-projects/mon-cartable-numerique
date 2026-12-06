@@ -1,5 +1,5 @@
-// Mise en cache de tous les fichiers indispensables, version 0.2.
-const CACHE = 'cartable-v02';
+// Mise en cache de tous les fichiers indispensables, version 0.2.1.
+const CACHE = 'cartable-v021';
 const FICHIERS = ['./index.html','./manifest.json','./icone-192.png','./icone-512.png','./editeur.css','./application.js'];
 self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
