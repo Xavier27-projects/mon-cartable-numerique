@@ -1,16 +1,18 @@
-// Cache de la page d'accueil. Changer la version à chaque mise à jour.
-const CACHE = 'cartable-v01';
-const FICHIERS = ['./index.html', './manifest.json', './icone-192.png', './icone-512.png'];
-self.addEventListener('install', evenement => {
-    evenement.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FICHIERS)));
+// Mise en cache de tous les fichiers indispensables, version 0.2.
+const CACHE = 'cartable-v02';
+const FICHIERS = ['./index.html','./manifest.json','./icone-192.png','./icone-512.png','./editeur.css','./application.js'];
+self.addEventListener('install', e => {
+    e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate', evenement => {
-    evenement.waitUntil(caches.keys().then(noms => Promise.all(noms.filter(nom => nom.startsWith('cartable-') && nom !== CACHE).map(nom => caches.delete(nom)))));
+self.addEventListener('activate', e => {
+    e.waitUntil(caches.keys().then(ns => Promise.all(ns.filter(n => n.startsWith('cartable-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim()));
 });
-self.addEventListener('fetch', evenement => {
-    if (evenement.request.method !== 'GET' || new URL(evenement.request.url).origin !== self.location.origin) return;
-    evenement.respondWith(fetch(evenement.request).catch(async () => {
-        const cache = await caches.open(CACHE);
-        return await cache.match(evenement.request) || (evenement.request.mode === 'navigate' ? await cache.match('./index.html') : Response.error());
-    }));
+self.addEventListener('fetch', e => {
+    if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+    const url = new URL(e.request.url);
+    if (e.request.mode === 'navigate') {
+        e.respondWith(fetch(e.request).catch(() => caches.open(CACHE).then(c => c.match('./index.html'))));
+    } else {
+        e.respondWith(caches.open(CACHE).then(async c => await c.match(e.request) || fetch(e.request)));
+    }
 });
