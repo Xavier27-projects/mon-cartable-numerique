@@ -32,7 +32,7 @@
         .version { text-align: center; font-size: 13px; color: #526579; margin-top: 18px; }
         @media (max-width: 480px) { main { padding: 12px; } .panneau { padding: 12px; } .grille { gap: 10px; } .tuile { min-height: 160px; padding: 12px 5px; } .tuile svg { width: 42px; height: 42px; } .tuile span { font-size: 14px; } }
     </style>
-<link rel="stylesheet" href="editeur.css">
+<link rel="stylesheet" href="editeur.css?v=022">
 </head>
 <body>
     <main id="accueil">
@@ -68,7 +68,7 @@
                 <span><span id="compteur">Documents sur la tablette</span></span>
             </footer>
         </section>
-        <p class="version">Version 0.2.1</p>
+        <p class="version">Version 0.2.2</p>
     </main>
     <main id="recadrage" hidden>
         <h1>Recadrer la feuille</h1>
@@ -88,6 +88,23 @@
         <div id="zone-page"><div id="papier"><canvas id="fond"></canvas><canvas id="dessin"></canvas><div id="textes"></div></div></div>
     </main>
     <main id="bibliotheque" hidden><h1>Mes documents</h1><button id="retour-docs">Accueil</button><div id="liste"></div></main>
-    <script src="application.js"></script>
+    <!-- Fenêtre de saisie indépendante de la feuille et du zoom. -->
+    <dialog id="saisie-texte" aria-labelledby="titre-saisie">
+        <h2 id="titre-saisie">Écrire ma réponse</h2>
+        <label for="reponse">Mon texte</label>
+        <textarea id="reponse" rows="4" inputmode="text" placeholder="Écris ici…"></textarea>
+        <p class="conseil">Si le clavier ne s'ouvre pas, touche la zone de texte.</p>
+        <div class="barre"><button id="annuler-saisie">Annuler</button><button id="valider-saisie" class="principal">Valider mon texte</button></div>
+    </dialog>
+    <dialog id="protection" aria-labelledby="titre-protection">
+        <h2 id="titre-protection">Suppression protégée</h2>
+        <p id="info-protection"></p>
+        <label for="code-suppression">Code de suppression (6 chiffres)</label>
+        <input id="code-suppression" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+        <div id="confirmation-code" hidden><label for="code-confirmation">Confirmer le nouveau code</label><input id="code-confirmation" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+        <p id="erreur-protection" role="status"></p>
+        <div class="barre"><button id="annuler-protection">Annuler</button><button id="valider-protection" class="principal">Continuer</button></div>
+    </dialog>
+    <script src="application.js?v=022"></script>
 </body>
 </html>

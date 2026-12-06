@@ -20,3 +20,16 @@ button, input, select { font: inherit; }
 
 /* Autoriser les gestes de saisie dans les champs de texte. */
 .bloc-texte textarea { touch-action: auto; user-select: text; -webkit-user-select: text; }
+
+/* Fenêtres de saisie : indépendantes de la feuille, accessibles au clavier. */
+dialog { width: min(94vw, 600px); max-height: 85%; overflow: auto; border: 0; border-radius: 16px; padding: 18px; color: #23364b; background: white; }
+dialog::backdrop { background: #23364b99; }
+dialog h2 { margin: 0 0 12px; font-size: 23px; }
+dialog label { display: block; margin: 8px 0; }
+dialog textarea, dialog input { display: block; width: 100%; font: 20px/1.5 Arial, sans-serif; padding: 10px; border: 1px solid #829bb7; border-radius: 8px; }
+dialog textarea { min-height: 95px; resize: vertical; }
+#saisie-texte { margin: 12px auto auto; }
+.conseil { font-size: 14px; }
+.texte-modifiable { display: block; width: 100%; font: inherit; line-height: inherit; color: inherit; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; background: #ffffffc9; border: 1px dashed #5683be; padding: 3px; cursor: text; }
+#liste button.danger { color: #9e2424; border-color: #c97b7b; }
+#erreur-protection { color: #9e2424; }

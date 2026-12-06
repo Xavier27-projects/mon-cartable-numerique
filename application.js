@@ -1,4 +1,4 @@
-/* Mon cartable numérique — V0.2. Aucun document envoyé sur Internet. */
+/* Mon cartable numérique — V0.2.2. Aucun document envoyé sur Internet. */
 const $ = id => document.getElementById(id);
 const vues = ['accueil', 'recadrage', 'editeur', 'bibliotheque'];
 const matieres = ['Autres matières', 'Français', 'Mathématiques', 'Histoire-Géographie', 'Anglais', 'Technologie', 'Physique-Chimie', 'SVT', 'EPS', 'Arts plastiques', 'Éducation musicale', 'Espagnol', 'Allemand'];
@@ -133,7 +133,7 @@ function taille(){ if(!doc)return; largeurEditeur = $('zone-page').clientWidth; 
 // Le clavier Android modifie la hauteur disponible : ne pas recréer les champs.
 let largeurEditeur = 0;
 window.addEventListener('resize', () => {
-    if ($('editeur').hidden) return;
+    if ($('editeur').hidden || $('saisie-texte').open) return;
     const largeur = $('zone-page').clientWidth;
     if (largeur === largeurEditeur || document.activeElement?.tagName === 'TEXTAREA') return;
     largeurEditeur = largeur;
@@ -143,34 +143,88 @@ $('plus').onclick=()=>{zoom=Math.min(4,zoom*1.25);taille();}; $('moins').onclick
 function memoriser(){ historique.push(JSON.stringify({traits:doc.traits,textes:doc.textes}));if(historique.length>30)historique.shift(); }
 function changer(){modifie=true; generation++; $('etat').textContent='Modifications non enregistrées';clearTimeout(sauvegarde);sauvegarde=setTimeout(()=>enregistrer(false),800);}
 $('annuler').onclick=()=>{if(!historique.length)return;Object.assign(doc,JSON.parse(historique.pop()));tracer();afficherTextes();changer();};
-function choisir(n){outil=n;document.querySelectorAll('[data-outil]').forEach(b=>{b.classList.toggle('actif',b.dataset.outil===n);b.setAttribute('aria-pressed',String(b.dataset.outil===n));});dessin.style.touchAction=(n==='main'||n==='texte')?'auto':'none';$('aide-outil').textContent={texte:'Touche la feuille pour ajouter du texte. Utilise ↔ pour déplacer un bloc.',stylet:'Écris ou dessine directement sur la feuille.',gomme:'Passe la gomme sur les traits. Le document original reste intact.',main:'Fais défiler la page pour lire ton document.'}[n];afficherTextes();}
+function choisir(n){outil=n;document.querySelectorAll('[data-outil]').forEach(b=>{b.classList.toggle('actif',b.dataset.outil===n);b.setAttribute('aria-pressed',String(b.dataset.outil===n));});dessin.style.touchAction=(n==='main'||n==='texte')?'auto':'none';$('aide-outil').textContent={texte:'Touche la feuille pour écrire. Touche un texte pour le modifier, ou ↔ pour le déplacer.',stylet:'Écris ou dessine directement sur la feuille.',gomme:'Passe la gomme sur les traits. Le document original reste intact.',main:'Fais défiler la page pour lire ton document.'}[n];afficherTextes();}
 document.querySelectorAll('[data-outil]').forEach(b=>b.onclick=()=>choisir(b.dataset.outil));
 function tracer(){dc.clearRect(0,0,dessin.width,dessin.height);for(const t of doc.traits){dc.globalCompositeOperation=t.gomme?'destination-out':'source-over';dc.strokeStyle='#174e9e';dc.fillStyle='#174e9e';dc.lineWidth=t.largeur;dc.lineCap='round';dc.lineJoin='round';dc.beginPath();dc.moveTo(t.points[0].x,t.points[0].y);for(const p of t.points.slice(1))dc.lineTo(p.x,p.y);if(t.points.length===1){dc.lineTo(t.points[0].x+.1,t.points[0].y+.1);}dc.stroke();}dc.globalCompositeOperation='source-over';}
-function afficherTextes(){if(!doc)return;const zone=$('textes');zone.replaceChildren();const echelle=$('papier').clientWidth/doc.w||1;
-    for(const t of doc.textes){const b=document.createElement('div');b.className='bloc-texte';b.style.left=t.x/doc.w*100+'%';b.style.top=t.y/doc.h*100+'%';b.style.width=t.w/doc.w*100+'%';b.style.fontSize=Math.max(10,t.taille*echelle)+'px';b.style.pointerEvents=outil==='texte'?'auto':'none';
-        if(outil==='texte'){const h=document.createElement('button');h.className='poignee';h.textContent='↔';h.title='Déplacer le texte';let depart=null;h.onpointerdown=e=>{memoriser();depart={x:e.clientX,y:e.clientY,tx:t.x,ty:t.y};h.setPointerCapture(e.pointerId);};h.onpointermove=e=>{if(!depart)return;t.x=Math.max(0,Math.min(doc.w-t.w,depart.tx+(e.clientX-depart.x)/echelle));t.y=Math.max(0,Math.min(doc.h-30,depart.ty+(e.clientY-depart.y)/echelle));b.style.left=t.x/doc.w*100+'%';b.style.top=t.y/doc.h*100+'%';};h.onpointerup=h.onpointercancel=()=>{if(depart){depart=null;changer();}};b.append(h);
-        const sup=document.createElement('button');sup.textContent='×';sup.title='Supprimer le texte';sup.onclick=()=>{memoriser();doc.textes=doc.textes.filter(q=>q!==t);afficherTextes();changer();};b.append(sup);
-        const a=document.createElement('textarea');a.rows=Math.max(1,t.valeur.split('\n').length);a.value=t.valeur;a.placeholder='Écris ici';a.inputMode='text';a.setAttribute('aria-label','Texte ajouté');a.onfocus=()=>memoriser();a.oninput=()=>{t.valeur=a.value;a.rows=Math.max(1,a.value.split('\n').length,Math.ceil(a.value.length/35));changer();};b.append(a);
-        }else{b.textContent=t.valeur;b.style.whiteSpace='pre-wrap';b.style.overflowWrap='anywhere';}zone.append(b);
-        // Le champ doit être dans le DOM avant de demander le clavier.
-        if (actif === t.id && outil === 'texte') {
-            actif = null;
-            const champ = b.querySelector('textarea');
-            champ.focus({preventScroll:true});
+/* Saisie stable : le champ existe une seule fois dans le DOM.
+   Aucun redimensionnement de la feuille ne peut le supprimer. */
+let saisie = null;
+function ouvrirSaisie(t, nouveauBloc) {
+    saisie = { texte: t, nouveau: nouveauBloc };
+    $('reponse').value = t.valeur;
+    $('saisie-texte').showModal();
+    $('reponse').focus();
+    $('reponse').setSelectionRange(t.valeur.length, t.valeur.length);
+}
+$('annuler-saisie').onclick = () => $('saisie-texte').close();
+$('saisie-texte').addEventListener('close', () => { saisie = null; taille(); });
+$('valider-saisie').onclick = () => {
+    if (!saisie) return;
+    const valeur = $('reponse').value;
+    if (valeur.trim() || !saisie.nouveau) {
+        memoriser();
+        saisie.texte.valeur = valeur;
+        if (saisie.nouveau) doc.textes.push(saisie.texte);
+        changer();
+    }
+    $('saisie-texte').close();
+};
+function afficherTextes() {
+    if (!doc) return;
+    const zone = $('textes');
+    zone.replaceChildren();
+    const echelle = $('papier').clientWidth / doc.w || 1;
+    for (const t of doc.textes) {
+        const b = document.createElement('div');
+        b.className = 'bloc-texte';
+        b.style.left = t.x / doc.w * 100 + '%';
+        b.style.top = t.y / doc.h * 100 + '%';
+        b.style.width = t.w / doc.w * 100 + '%';
+        b.style.fontSize = Math.max(10, t.taille * echelle) + 'px';
+        b.style.pointerEvents = outil === 'texte' ? 'auto' : 'none';
+        if (outil === 'texte') {
+            const h = document.createElement('button');
+            h.className = 'poignee';
+            h.textContent = '↔';
+            h.title = 'Déplacer le texte';
+            let depart = null;
+            h.onpointerdown = e => {
+                memoriser();
+                depart = {x:e.clientX, y:e.clientY, tx:t.x, ty:t.y};
+                h.setPointerCapture(e.pointerId);
+            };
+            h.onpointermove = e => {
+                if (!depart) return;
+                t.x = Math.max(0, Math.min(doc.w-t.w, depart.tx+(e.clientX-depart.x)/echelle));
+                t.y = Math.max(0, Math.min(doc.h-30, depart.ty+(e.clientY-depart.y)/echelle));
+                b.style.left = t.x/doc.w*100+'%';
+                b.style.top = t.y/doc.h*100+'%';
+            };
+            h.onpointerup = h.onpointercancel = () => { if (depart) { depart = null; changer(); } };
+            b.append(h);
+            const sup = document.createElement('button');
+            sup.textContent = '×';
+            sup.title = 'Supprimer le texte (annulable)';
+            sup.onclick = () => { memoriser(); doc.textes = doc.textes.filter(q => q !== t); afficherTextes(); changer(); };
+            b.append(sup);
+            const a = document.createElement('button');
+            a.className = 'texte-modifiable';
+            a.textContent = t.valeur || 'Écris ici';
+            a.onclick = () => ouvrirSaisie(t, false);
+            b.append(a);
+        } else {
+            b.textContent = t.valeur;
+            b.style.whiteSpace = 'pre-wrap';
+            b.style.overflowWrap = 'anywhere';
         }
+        zone.append(b);
     }
 }
-// Le clic (après relâchement du doigt) ouvre le clavier dans le geste utilisateur.
 dessin.onclick = e => {
     if (outil !== 'texte' || !doc) return;
     const p = position(e, dessin);
-    memoriser();
     const w = doc.w * .42;
-    const t = {id:Date.now()+Math.random(), x:Math.min(p.x,doc.w-w), y:Math.min(p.y,doc.h-40), w, taille:doc.w*.027, valeur:''};
-    doc.textes.push(t);
-    actif = t.id;
-    afficherTextes();
-    changer();
+    ouvrirSaisie({id:Date.now()+Math.random(), x:Math.min(p.x,doc.w-w), y:Math.min(p.y,doc.h-40), w, taille:doc.w*.027, valeur:''}, true);
 };
 dessin.onpointerdown=e=>{if(outil==='main'||trait)return;const p=position(e,dessin);if(outil==='texte')return;if($('stylet-seul').checked&&e.pointerType!=='pen')return;memoriser();trait={id:e.pointerId,gomme:outil==='gomme',largeur:doc.w*(outil==='gomme'?.035:.0035),points:[p]};doc.traits.push(trait);dessin.setPointerCapture(e.pointerId);tracer();};
 dessin.onpointermove=e=>{if(!trait||trait.id!==e.pointerId)return;for(const ev of e.getCoalescedEvents?.()||[e])trait.points.push(position(ev,dessin));tracer();};
@@ -180,7 +234,116 @@ async function enregistrer(explicite){if(!doc)return true;clearTimeout(sauvegard
 $('enregistrer').onclick=()=>enregistrer(true);
 $('retour').onclick=async()=>{if(await enregistrer(true))vue('accueil');};
 $('bouton-ecrire').onclick=()=>nouveau();
-$('bouton-documents').onclick=async()=>{vue('bibliotheque');const liste=$('liste');liste.replaceChildren();try{const ds=await lireTous();ds.sort((a,b)=>b.date-a.date);if(!ds.length)liste.textContent='Aucun document enregistré.';for(const d of ds){const a=document.createElement('article'),s=document.createElement('span'),b=document.createElement('button');s.textContent=`${d.matiere} — ${d.titre||'Sans titre'} — ${new Date(d.date).toLocaleDateString('fr-FR')}`;b.textContent='Ouvrir';b.onclick=()=>ouvrir(d);a.append(s,b);liste.append(a);}}catch{liste.textContent='Impossible de lire les documents.';}};
+/* Bibliothèque et suppression protégée par un code local.
+   Ce code protège contre les erreurs, pas contre une attaque informatique. */
+async function supprimerDocument(id) {
+    const db = await base;
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('documents', 'readwrite');
+        tx.objectStore('documents').delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = tx.onabort = () => reject(tx.error);
+    });
+}
+async function afficherBibliotheque() {
+    vue('bibliotheque');
+    const liste = $('liste');
+    liste.replaceChildren();
+    try {
+        const ds = await lireTous();
+        ds.sort((a,b) => b.date-a.date);
+        if (!ds.length) liste.textContent = 'Aucun document enregistré.';
+        for (const d of ds) {
+            const a = document.createElement('article');
+            const s = document.createElement('span');
+            s.textContent = `${d.matiere} — ${d.titre || 'Sans titre'} — ${new Date(d.date).toLocaleDateString('fr-FR')}`;
+            const b = document.createElement('button');
+            b.textContent = 'Ouvrir';
+            b.onclick = () => ouvrir(d);
+            const sup = document.createElement('button');
+            sup.className = 'danger';
+            sup.textContent = 'Supprimer';
+            sup.onclick = () => demanderSuppression(d);
+            a.append(s,b,sup);
+            liste.append(a);
+        }
+    } catch { liste.textContent = 'Impossible de lire les documents.'; }
+}
+$('bouton-documents').onclick = afficherBibliotheque;
+const cleCode = 'cartable-code-suppression-v1';
+let cibleSuppression = null;
+let phaseProtection = '';
+let traitementProtection = false;
+async function empreinteCode(code, sel) {
+    const cle = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt:new Uint8Array(sel), iterations:210000, hash:'SHA-256'}, cle, 256);
+    return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2,'0')).join('');
+}
+function demanderSuppression(d) {
+    cibleSuppression = d;
+    phaseProtection = localStorage.getItem(cleCode) ? 'verification' : 'creation';
+    $('info-protection').textContent = phaseProtection === 'creation'
+        ? 'Première utilisation : un adulte doit créer un code spécifique au cartable. Conservez-le. Aucun document ne sera supprimé à cette étape.'
+        : `Supprimer définitivement « ${d.titre || 'Sans titre'} » ? Saisis le code pour autoriser cette action.`;
+    $('confirmation-code').hidden = phaseProtection !== 'creation';
+    $('code-suppression').value = '';
+    $('code-confirmation').value = '';
+    $('erreur-protection').textContent = '';
+    $('valider-protection').textContent = phaseProtection === 'creation' ? 'Créer le code' : 'Vérifier le code';
+    $('protection').showModal();
+    $('code-suppression').focus();
+}
+$('annuler-protection').onclick = () => { if (!traitementProtection) $('protection').close(); };
+$('protection').addEventListener('cancel', e => { if (traitementProtection) e.preventDefault(); });
+$('protection').addEventListener('close', () => {
+    cibleSuppression = null;
+    $('code-suppression').value = '';
+    $('code-confirmation').value = '';
+});
+$('valider-protection').onclick = async () => {
+    if (traitementProtection || !cibleSuppression) return;
+    const erreur = $('erreur-protection');
+    const code = $('code-suppression').value;
+    traitementProtection = true;
+    $('valider-protection').disabled = true;
+    try {
+        if (phaseProtection === 'confirmation') {
+            await supprimerDocument(cibleSuppression.id);
+            // Empêcher une sauvegarde tardive de recréer le document supprimé.
+            if (doc && doc.id === cibleSuppression.id) { clearTimeout(sauvegarde); doc = null; modifie = false; }
+            $('protection').close();
+            await afficherBibliotheque();
+            compteur();
+            return;
+        }
+        if (!/^\d{6}$/.test(code)) { erreur.textContent = 'Entre exactement six chiffres.'; return; }
+        if (phaseProtection === 'creation') {
+            if (code !== $('code-confirmation').value) { erreur.textContent = 'Les deux codes sont différents.'; return; }
+            const sel = Array.from(crypto.getRandomValues(new Uint8Array(16)));
+            localStorage.setItem(cleCode, JSON.stringify({sel, hash:await empreinteCode(code,sel)}));
+            phaseProtection = 'verification';
+            $('confirmation-code').hidden = true;
+            $('info-protection').textContent = 'Code créé. Pour supprimer ce document, saisis à nouveau ton code.';
+            $('valider-protection').textContent = 'Vérifier le code';
+        } else {
+            const saved = JSON.parse(localStorage.getItem(cleCode));
+            if (await empreinteCode(code,saved.sel) !== saved.hash) { erreur.textContent = 'Code incorrect. Aucun document supprimé.'; return; }
+            phaseProtection = 'confirmation';
+            $('info-protection').textContent = `Dernière confirmation : supprimer définitivement « ${cibleSuppression.titre || 'Sans titre'} » ?`;
+            $('code-suppression').parentElement.querySelector('label[for="code-suppression"]').hidden = true;
+            $('code-suppression').hidden = true;
+            $('valider-protection').textContent = 'Supprimer définitivement';
+        }
+        erreur.textContent = '';
+        $('code-suppression').value = '';
+        $('code-confirmation').value = '';
+    } catch { erreur.textContent = 'Opération impossible. Vérifie le stockage local et la connexion sécurisée.'; }
+    finally { traitementProtection = false; $('valider-protection').disabled = false; }
+};
+$('protection').addEventListener('close', () => {
+    $('code-suppression').hidden = false;
+    document.querySelector('label[for="code-suppression"]').hidden = false;
+});
 $('retour-docs').onclick=()=>vue('accueil');
 $('bouton-sync').onclick=()=>message('Google Drive n’est pas encore configuré. Les documents restent sur la tablette.');
 window.addEventListener('beforeunload',e=>{if(modifie){e.preventDefault();e.returnValue='';}});
