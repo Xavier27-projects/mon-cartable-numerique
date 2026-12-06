@@ -1,0 +1,19 @@
+/* Interface tactile de l'éditeur et du recadrage */
+[hidden] { display: none !important; }
+button, input, select { font: inherit; }
+.barre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.barre button, #retour-docs, #liste button { border: 1px solid #aebed0; background: white; color: #23364b; padding: 12px; border-radius: 10px; min-height: 48px; cursor: pointer; }
+.barre .principal, .barre button.actif { background: #245ca3; color: white; }
+.barre input:not([type=checkbox]), .barre select { padding: 12px; border: 1px solid #aebed0; border-radius: 8px; max-width: 100%; }
+#cadre { display: block; max-width: 100%; max-height: 70dvh; margin: auto; touch-action: none; background: #354458; }
+#editeur { max-width: 1400px; padding: 12px; }
+#zone-page { overflow: auto; height: 70dvh; background: #cbd5e1; padding: 12px; }
+#papier { position: relative; background: white; margin: 0 auto; }
+#papier canvas, #textes { position: absolute; inset: 0; width: 100%; height: 100%; }
+#dessin { touch-action: none; }
+#textes { pointer-events: none; }
+.bloc-texte { position: absolute; color: #174e9e; line-height: 1.4; pointer-events: auto; min-width: 80px; }
+.bloc-texte textarea { font: inherit; color: inherit; line-height: inherit; background: #ffffffc9; border: 1px dashed #5683be; width: 100%; resize: vertical; padding: 3px; }
+.poignee { display: inline-block; background: #245ca3; color: white; border: 0; padding: 5px 12px; touch-action: none; border-radius: 5px; }
+#liste article { background: white; border-radius: 12px; margin: 12px 0; padding: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+#liste article span { flex: 1; min-width: 140px; }
