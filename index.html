@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#24466b">
+    <title>Mon cartable numérique</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icone-192.png">
+    <style>
+        /* Présentation générale : couleurs et dimensions modifiables ici */
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; background: #e8eef5; color: #23364b; }
+        main { max-width: 1000px; margin: 0 auto; padding: 24px; }
+        header { text-align: center; padding: 24px 12px; }
+        h1 { font-size: clamp(26px, 4vw, 42px); margin: 0 0 12px; }
+        header p { font-size: 20px; margin: 0; }
+        .panneau { background: white; border-radius: 24px; padding: 24px; box-shadow: 0 5px 24px #23364b12; }
+        .grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+        .tuile { font: inherit; border: 2px solid transparent; border-radius: 20px; min-height: 190px; padding: 20px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+        .tuile svg { width: 58px; height: 58px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .tuile strong { font-size: clamp(19px, 3vw, 28px); }
+        .tuile span { font-size: 16px; }
+        .photo { background: #dfebfc; color: #245ca3; }
+        .ecrire { background: #e3f2e6; color: #24643a; }
+        .documents { background: #fff0d7; color: #80500f; }
+        .sync { background: #eee6f9; color: #654097; }
+        button:focus-visible { outline: 4px solid #24466b; outline-offset: 4px; }
+        .tuile:active { transform: scale(.98); }
+        footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid #dce3eb; font-size: 15px; }
+        .message { margin-top: 20px; background: #edf3fa; padding: 16px; border-radius: 12px; line-height: 1.6; }
+        .version { text-align: center; font-size: 13px; color: #526579; margin-top: 18px; }
+        @media (max-width: 480px) { main { padding: 12px; } .panneau { padding: 12px; } .grille { gap: 10px; } .tuile { min-height: 160px; padding: 12px 5px; } .tuile svg { width: 42px; height: 42px; } .tuile span { font-size: 14px; } }
+    </style>
+</head>
+<body>
+    <main>
+        <header>
+            <h1>Mon cartable numérique</h1>
+            <p>Que veux-tu faire ?</p>
+        </header>
+        <section class="panneau" aria-label="Menu principal">
+            <!-- Les quatre accès du futur cartable -->
+            <div class="grille">
+                <button class="tuile photo" id="bouton-photo" type="button">
+                    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 14h10l4-6h10l4 6h10v27H5z"/><circle cx="24" cy="27" r="9"/></svg>
+                    <strong>Photographier</strong><span>Un cours ou un exercice</span>
+                </button>
+                <button class="tuile ecrire" id="bouton-ecrire" type="button">
+                    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M27 5H8v38h32V25M16 32l3-10L35 6l7 7-16 16zM31 10l7 7"/></svg>
+                    <strong>Écrire</strong><span>Créer une page blanche</span>
+                </button>
+                <button class="tuile documents" id="bouton-documents" type="button">
+                    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 38V10h15l5 6h18v7M5 38l7-15h33l-7 15z"/></svg>
+                    <strong>Mes documents</strong><span>Retrouver mon travail</span>
+                </button>
+                <button class="tuile sync" id="bouton-sync" type="button">
+                    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M40 19A17 17 0 0 0 10 13l-4 6M6 7v12h12M8 29a17 17 0 0 0 30 6l4-6M42 41V29H30"/></svg>
+                    <strong>Synchroniser</strong><span>Sauvegarder sur Google Drive</span>
+                </button>
+            </div>
+            <input id="choix-photo" type="file" accept="image/*" capture="environment" hidden>
+            <div id="message" class="message" role="status" hidden></div>
+            <img id="apercu" alt="Aperçu de la photographie sélectionnée" hidden style="max-width:100%; max-height:420px; margin:16px auto; border-radius:12px;">
+            <footer>
+                <span id="connexion" role="status">État de la connexion</span>
+                <span>Version de test — aucun document enregistré</span>
+            </footer>
+        </section>
+        <p class="version">Prototype 0.1 · Étape 1</p>
+    </main>
+    <script>
+        // Étape 1 : tester l'interface et l'accès à l'appareil photo.
+        const message = document.getElementById('message');
+        const choixPhoto = document.getElementById('choix-photo');
+        const apercu = document.getElementById('apercu');
+        let adressePhoto = null;
+
+        function afficherMessage(texte) {
+            message.textContent = texte;
+            message.hidden = false;
+        }
+
+        function actualiserConnexion() {
+            document.getElementById('connexion').textContent = navigator.onLine
+                ? '● Connexion réseau détectée'
+                : '○ Hors connexion';
+        }
+
+        window.addEventListener('online', actualiserConnexion);
+        window.addEventListener('offline', actualiserConnexion);
+        actualiserConnexion();
+
+        document.getElementById('bouton-photo').addEventListener('click', () => {
+            choixPhoto.click();
+        });
+
+        choixPhoto.addEventListener('change', () => {
+            const fichier = choixPhoto.files[0];
+            if (!fichier) return;
+            if (adressePhoto) URL.revokeObjectURL(adressePhoto);
+            adressePhoto = URL.createObjectURL(fichier);
+            apercu.src = adressePhoto;
+            apercu.hidden = false;
+            apercu.style.display = 'block';
+            afficherMessage('Photo chargée. Ceci est un aperçu de test : la photo n’est pas encore enregistrée.');
+            choixPhoto.value = '';
+        });
+
+        document.getElementById('bouton-ecrire').addEventListener('click', () => {
+            afficherMessage('L’éditeur clavier et stylet sera ajouté à l’étape 2.');
+        });
+        document.getElementById('bouton-documents').addEventListener('click', () => {
+            afficherMessage('Le classement et l’enregistrement des documents seront ajoutés à l’étape 3.');
+        });
+        document.getElementById('bouton-sync').addEventListener('click', () => {
+            afficherMessage('La sauvegarde Google Drive n’est pas encore configurée. Aucun fichier n’est envoyé.');
+        });
+
+        // Installation du service worker pour mettre l'accueil en cache.
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+            navigator.serviceWorker.register('./service-worker.js').catch(() => {
+                afficherMessage('Le mode hors connexion n’a pas pu être préparé.');
+            });
+        }
+    </script>
+</body>
+</html>
