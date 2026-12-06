@@ -32,7 +32,7 @@
         .version { text-align: center; font-size: 13px; color: #526579; margin-top: 18px; }
         @media (max-width: 480px) { main { padding: 12px; } .panneau { padding: 12px; } .grille { gap: 10px; } .tuile { min-height: 160px; padding: 12px 5px; } .tuile svg { width: 42px; height: 42px; } .tuile span { font-size: 14px; } }
     </style>
-<link rel="stylesheet" href="editeur.css?v=030">
+<link rel="stylesheet" href="editeur.css?v=031">
 </head>
 <body>
     <main id="accueil">
@@ -68,7 +68,10 @@
                 <span><span id="compteur">Documents sur la tablette</span></span>
             </footer>
         </section>
-        <p class="version">Version 0.3</p>
+        <div class="barre" style="justify-content: center; margin-top: 16px;">
+            <button id="ouvrir-parametres" type="button">⚙ Paramètres</button>
+        </div>
+        <p class="version">Version 0.3.1</p>
     </main>
     <main id="recadrage" hidden>
         <h1>Recadrer la feuille</h1>
@@ -124,6 +127,26 @@
         <p id="erreur-protection" role="status"></p>
         <div class="barre"><button id="annuler-protection">Annuler</button><button id="valider-protection" class="principal">Continuer</button></div>
     </dialog>
-    <script src="application.js?v=030"></script>
+    <!-- Paramètres : modification du code sans toucher aux documents. -->
+    <dialog id="parametres-code" aria-labelledby="titre-parametres">
+        <h2 id="titre-parametres">Code de suppression</h2>
+        <p id="info-code" role="status"></p>
+        <form id="form-code" novalidate autocomplete="off">
+            <div id="bloc-code-actuel">
+                <label for="ancien-code">Code actuel</label>
+                <input id="ancien-code" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+            </div>
+            <label for="nouveau-code">Nouveau code (6 chiffres)</label>
+            <input id="nouveau-code" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password">
+            <label for="repeter-code">Confirmer le nouveau code</label>
+            <input id="repeter-code" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password">
+            <p id="erreur-code" role="alert"></p>
+            <div class="barre">
+                <button id="fermer-parametres" type="button">Annuler</button>
+                <button id="enregistrer-code" type="submit" class="principal">Enregistrer le code</button>
+            </div>
+        </form>
+    </dialog>
+    <script src="application.js?v=031"></script>
 </body>
 </html>

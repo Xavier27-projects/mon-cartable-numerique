@@ -378,3 +378,87 @@ for (const id of ['annuler', 'moins', 'plus']) {
 $('ouvrir-docs-menu').onclick = async () => {
     if (await enregistrer(true)) { fermerMenu(); await afficherBibliotheque(); }
 };
+
+
+/* Paramètres du code de suppression (V0.3.1).
+   On conserve la clé de stockage et la méthode PBKDF2 existantes.
+   Aucune opération sur la base de documents n'est effectuée ici. */
+let modificationCodeEnCours = false;
+const fenetreCode = $('parametres-code');
+
+function viderChampsCode() {
+    for (const id of ['ancien-code', 'nouveau-code', 'repeter-code']) {
+        $(id).value = '';
+    }
+    $('erreur-code').textContent = '';
+}
+
+$('ouvrir-parametres').onclick = () => {
+    viderChampsCode();
+    try {
+        const codeExiste = localStorage.getItem(cleCode) !== null;
+        $('bloc-code-actuel').hidden = !codeExiste;
+        $('info-code').textContent = codeExiste
+            ? 'Saisis le code actuel, puis choisis un nouveau code.'
+            : 'Aucun code défini. Un adulte peut créer un code de protection.';
+        fenetreCode.showModal();
+    } catch (e) {
+        message('Impossible de lire les paramètres locaux.');
+    }
+};
+
+$('fermer-parametres').onclick = () => {
+    if (!modificationCodeEnCours) fenetreCode.close();
+};
+fenetreCode.addEventListener('cancel', e => {
+    if (modificationCodeEnCours) e.preventDefault();
+});
+fenetreCode.addEventListener('close', viderChampsCode);
+
+$('form-code').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (modificationCodeEnCours) return;
+    const erreur = $('erreur-code');
+    const ancien = $('ancien-code').value;
+    const nouveau = $('nouveau-code').value;
+    const confirmation = $('repeter-code').value;
+    erreur.textContent = '';
+    if (!/^\d{6}$/.test(nouveau)) {
+        erreur.textContent = 'Le nouveau code doit contenir exactement six chiffres.';
+        return;
+    }
+    if (nouveau !== confirmation) {
+        erreur.textContent = 'Les deux nouveaux codes sont différents.';
+        return;
+    }
+    modificationCodeEnCours = true;
+    $('enregistrer-code').disabled = true;
+    $('fermer-parametres').disabled = true;
+    try {
+        const stockageInitial = localStorage.getItem(cleCode);
+        if (stockageInitial !== null) {
+            const codeEnregistre = JSON.parse(stockageInitial);
+            if (!/^\d{6}$/.test(ancien) ||
+                await empreinteCode(ancien, codeEnregistre.sel) !== codeEnregistre.hash) {
+                erreur.textContent = 'Code actuel incorrect. Aucun changement effectué.';
+                return;
+            }
+        }
+        const sel = Array.from(crypto.getRandomValues(new Uint8Array(16)));
+        const hash = await empreinteCode(nouveau, sel);
+        // Éviter d'écraser une modification effectuée dans un autre onglet.
+        if (localStorage.getItem(cleCode) !== stockageInitial) {
+            erreur.textContent = 'Le code a changé ailleurs. Ferme et rouvre les paramètres.';
+            return;
+        }
+        localStorage.setItem(cleCode, JSON.stringify({sel, hash}));
+        fenetreCode.close();
+        message('Le code de suppression a été enregistré. Tes documents sont conservés.');
+    } catch (e) {
+        erreur.textContent = 'Impossible de modifier le code. Vérifie le stockage local.';
+    } finally {
+        modificationCodeEnCours = false;
+        $('enregistrer-code').disabled = false;
+        $('fermer-parametres').disabled = false;
+    }
+});

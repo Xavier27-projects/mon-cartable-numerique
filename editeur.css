@@ -74,3 +74,8 @@ dialog textarea { min-height: 95px; resize: vertical; }
 #menu-editeur input[type=checkbox] { display: inline-block; width: auto; }
 .champs-menu select { display: block; width: 100%; padding: 10px; border: 1px solid #829bb7; border-radius: 8px; }
 @media (max-width: 480px) { #etat { font-size: 10px; } #outil-court { font-size: 11px; } }
+
+/* Paramètres du code de suppression */
+#erreur-code { color: #a32121; line-height: 1.5; }
+#parametres-code [hidden] { display: none !important; }
+#parametres-code .barre { margin-top: 12px; }
